@@ -17,13 +17,20 @@ jobs:
 
       - name: Unzip and build
         run: |
-          zip=$(ls *.zip | head -n1)
-          unzip -q "$zip" -d work
-          mvn -B -f work/pom.xml clean package
-          unzip -l work/target/*.jar | grep plugin.yml
+          for zip in *.zip; do unzip -q -o "$zip" -d work; done
+          pom=$(find work -name pom.xml | head -n1)
+          if [ -z "$pom" ]; then
+            echo "В архиве нет pom.xml. Вот что внутри:"
+            find work | head -50
+            exit 1
+          fi
+          mvn -B -f "$pom" clean package
+          dir=$(dirname "$pom")
+          unzip -l "$dir"/target/*.jar | grep plugin.yml
+          mkdir out && cp "$dir"/target/*.jar out/
 
       - uses: actions/upload-artifact@v7
         with:
           name: plugin
-          path: work/target/*.jar
+          path: out/*.jar
           if-no-files-found: error
